@@ -1,0 +1,2520 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Lấy Hàng & Kiểm Kho - Apolo & Que Hàn</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0f172a;
+      --bg-card: rgba(30, 41, 59, 0.58);
+      --bg-card-hover: rgba(51, 65, 85, 0.65);
+      --border-glass: rgba(148, 163, 184, 0.22);
+      --border-strong: rgba(226, 232, 240, 0.38);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-indigo: #818cf8;
+      --ok-bg: rgba(16, 185, 129, 0.16);
+      --ok-border: rgba(52, 211, 153, 0.48);
+      --ok-text: #6ee7b7;
+      --surplus-bg: rgba(56, 189, 248, 0.16);
+      --surplus-border: rgba(56, 189, 248, 0.48);
+      --surplus-text: #7dd3fc;
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --warn-border: rgba(251, 191, 36, 0.48);
+      --warn-text: #fcd34d;
+      --miss-bg: rgba(244, 63, 94, 0.16);
+      --miss-border: rgba(251, 113, 133, 0.45);
+      --miss-text: #fda4af;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.18) 0%, transparent 38%),
+        radial-gradient(circle at 86% 12%, rgba(129, 140, 248, 0.18) 0%, transparent 36%),
+        radial-gradient(circle at 50% 88%, rgba(16, 185, 129, 0.10) 0%, transparent 45%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    .glass-panel {
+      position: relative;
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-glass);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(2, 6, 23, 0.45);
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .glass-panel::before {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -120%;
+      width: 65%;
+      height: 220%;
+      background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.03) 35%,
+        rgba(255, 255, 255, 0.15) 50%,
+        rgba(255, 255, 255, 0.03) 65%,
+        transparent 100%
+      );
+      transform: skewX(-20deg);
+      pointer-events: none;
+      animation: glassSweep 9s infinite ease-in-out;
+    }
+
+    .glass-panel:hover::before {
+      animation: glassSweepFast 1.2s ease forwards;
+    }
+
+    @keyframes glassSweep {
+      0%, 74% { left: -120%; }
+      100% { left: 170%; }
+    }
+
+    @keyframes glassSweepFast {
+      0% { left: -120%; }
+      100% { left: 170%; }
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 26px 18px 60px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 22px 26px;
+      margin-bottom: 22px;
+    }
+
+    .brand h1 {
+      font-size: clamp(1.42rem, 3vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(120deg, #ffffff 0%, #bae6fd 55%, #c7d2fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .live-clock {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 0.84rem;
+      color: #e0f2fe;
+      font-weight: 500;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 10px #34d399;
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      padding: 10px 15px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      touch-action: manipulation;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.35);
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.35);
+    }
+
+    button.secondary-accent {
+      background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.3);
+      font-weight: 600;
+    }
+
+    button.secondary-accent:hover {
+      box-shadow: 0 6px 22px rgba(16, 185, 129, 0.32);
+    }
+
+    button.danger:hover {
+      background: var(--miss-bg);
+      border-color: var(--miss-border);
+      color: var(--miss-text);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      padding: 18px 20px;
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: #ffffff;
+    }
+
+    .stat-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .text-ok { color: var(--ok-text); }
+    .text-warn { color: var(--warn-text); }
+    .text-surplus { color: var(--surplus-text); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 960px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .section-card {
+      padding: 20px 22px;
+      margin-bottom: 22px;
+    }
+
+    .grid-2 .section-card {
+      margin-bottom: 0;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .form-grid-manual {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .form-grid-nums {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .form-grid-save {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 0.8fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid-manual,
+      .form-grid-nums,
+      .form-grid-save {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      color: var(--text-main);
+      padding: 11px 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      padding-left: 2px;
+    }
+
+    /* Saved Templates Box & Search */
+    .saved-catalog-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.44);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    .saved-catalog-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .saved-catalog-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #bae6fd;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .saved-search-input {
+      max-width: 260px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.34);
+    }
+
+    @media (max-width: 640px) {
+      .saved-search-input {
+        max-width: 100%;
+      }
+    }
+
+    .saved-templates-list {
+      display: grid;
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .saved-templates-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    .saved-templates-list::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+
+    .template-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      flex-wrap: wrap;
+    }
+
+    .template-row:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(30, 41, 59, 0.75);
+    }
+
+    .template-info {
+      min-width: 160px;
+      flex: 1;
+    }
+
+    .template-name {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .template-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .template-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Easy-to-tap stepper inside saved catalog */
+    .tpl-stepper {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .tpl-step-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .tpl-step-btn:active {
+      transform: scale(0.94);
+    }
+
+    .tpl-qty-val {
+      min-width: 34px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: #ffffff;
+    }
+
+    .tpl-add-btn {
+      height: 40px;
+      padding: 0 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #fff;
+    }
+
+    .tpl-del-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      justify-content: center;
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+
+    /* Scanner Box */
+    .scanner-box {
+      border: 1.5px dashed rgba(125, 211, 252, 0.4);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.32);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .preview-wrap {
+      position: relative;
+      display: none;
+      margin: 12px auto 0;
+      max-width: 100%;
+      max-height: 210px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-glass);
+    }
+
+    .preview-wrap img {
+      width: 100%;
+      max-height: 210px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .laser-line {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #ffffff, #38bdf8, transparent);
+      box-shadow: 0 0 14px #38bdf8, 0 0 28px rgba(56, 189, 248, 0.7);
+      top: 0;
+      display: none;
+    }
+
+    .scanning .laser-line {
+      display: block;
+      animation: laserScan 1.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes laserScan {
+      0% { top: 4%; }
+      100% { top: 94%; }
+    }
+
+    .scan-result {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border-glass);
+      font-size: 0.85rem;
+      text-align: left;
+      display: none;
+    }
+
+    /* Filters */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      color: #ffffff;
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .search-input {
+      max-width: 260px;
+    }
+
+    /* Product Table / Cards */
+    .items-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .item-row {
+      display: grid;
+      grid-template-columns: 1.75fr 0.75fr 1.45fr 0.95fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.42);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      transition: all 0.2s ease;
+    }
+
+    .item-row:hover {
+      background: rgba(30, 41, 59, 0.65);
+      border-color: rgba(125, 211, 252, 0.35);
+    }
+
+    @media (max-width: 860px) {
+      .item-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+    }
+
+    .item-name {
+      font-weight: 600;
+      font-size: 0.98rem;
+      color: #ffffff;
+    }
+
+    .item-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-cat {
+      background: rgba(148, 163, 184, 0.12);
+      border-color: rgba(148, 163, 184, 0.24);
+      color: #e2e8f0;
+    }
+
+    .badge-ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .badge-surplus {
+      background: var(--surplus-bg);
+      border-color: var(--surplus-border);
+      color: var(--surplus-text);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .badge-miss {
+      background: var(--miss-bg);
+      border-color: var(--miss-border);
+      color: var(--miss-text);
+    }
+
+    .qty-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .qty-btn {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      justify-content: center;
+      font-size: 1.3rem;
+      font-weight: 700;
+      border-radius: 12px;
+    }
+
+    .qty-val {
+      min-width: 56px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .quick-btn {
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      border-radius: 10px;
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: rgba(148, 163, 184, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .progress-fill.surplus {
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+    }
+
+    .updated-time {
+      font-size: 0.74rem;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      backdrop-filter: blur(14px);
+      color: #f8fafc;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      box-shadow: 0 12px 30px rgba(2, 6, 23, 0.6);
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="glass-panel">
+      <div class="brand">
+        <h1>Kho Vật Tư: Apolo & Que Hàn</h1>
+        <p>Theo dõi lấy hàng, cộng/trừ số lượng, tách riêng thêm thủ công & kho mặt hàng lưu sẵn</p>
+        <div class="live-clock">
+          <span class="live-dot"></span>
+          <span id="liveClock">Đang tải thời gian thực...</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="copyReportBtn">📋 Copy báo cáo Zalo</button>
+        <button id="resetPickedBtn">↺ Đặt lại đã lấy</button>
+        <button id="restoreDefaultBtn">⟳ Khôi phục mẫu</button>
+      </div>
+    </header>
+
+    <!-- Summary Stats -->
+    <section class="stats-grid">
+      <div class="glass-panel stat-card">
+        <div class="stat-label">Tổng mặt hàng</div>
+        <div class="stat-value" id="statTotalItems">0</div>
+        <div class="stat-sub">Đang trong phiếu lấy</div>
+      </div>
+      <div class="glass-panel stat-card">
+        <div class="stat-label">Đã đủ hàng</div>
+        <div class="stat-value text-ok" id="statDone">0</div>
+        <div class="stat-sub">Đạt đúng số lượng cần</div>
+      </div>
+      <div class="glass-panel stat-card">
+        <div class="stat-label">Chưa đủ / Thiếu</div>
+        <div class="stat-value text-warn" id="statMissing">0</div>
+        <div class="stat-sub">Cần lấy bổ sung</div>
+      </div>
+      <div class="glass-panel stat-card">
+        <div class="stat-label">Còn dư</div>
+        <div class="stat-value text-surplus" id="statSurplus">0</div>
+        <div class="stat-sub">Lấy vượt số lượng cần</div>
+      </div>
+      <div class="glass-panel stat-card">
+        <div class="stat-label">Tiến độ tổng</div>
+        <div class="stat-value" id="statPercent">0%</div>
+        <div class="progress-bar"><div class="progress-fill" id="overallProgress" style="width:0%"></div></div>
+      </div>
+    </section>
+
+    <!-- 2 Separate Sections: Manual Add vs Saved Catalog -->
+    <section class="grid-2">
+      <!-- 1. Thêm hàng thủ công vào phiếu lấy -->
+      <div class="glass-panel section-card">
+        <div class="section-title">
+          <span>✍️ Thêm hàng thủ công</span>
+          <span style="font-size:0.78rem; color:var(--text-muted); font-weight:400;">Nhập tay trực tiếp vào phiếu lấy</span>
+        </div>
+        <form id="manualAddForm">
+          <div class="form-grid-manual">
+            <div>
+              <label class="field-label" for="itemName">Tên mặt hàng *</label>
+              <input type="text" id="itemName" placeholder="VD: Keo Apolo A500 Đen" required />
+            </div>
+            <div>
+              <label class="field-label" for="itemCategory">Phân loại</label>
+              <select id="itemCategory">
+                <option value="Keo Apolo">Keo Apolo</option>
+                <option value="Que hàn">Que hàn</option>
+                <option value="Vật tư khác">Vật tư khác</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid-nums">
+            <div>
+              <label class="field-label" for="itemNeed">Cần lấy *</label>
+              <input type="number" id="itemNeed" min="1" value="10" required />
+            </div>
+            <div>
+              <label class="field-label" for="itemPicked">Đã lấy</label>
+              <input type="number" id="itemPicked" min="0" value="0" />
+            </div>
+            <div>
+              <label class="field-label" for="itemUnit">Đơn vị *</label>
+              <select id="itemUnit">
+                <option value="Chai">Chai</option>
+                <option value="Bó">Bó</option>
+                <option value="Hộp">Hộp</option>
+                <option value="Thùng">Thùng</option>
+                <option value="Bao">Bao</option>
+                <option value="Bịch">Bịch</option>
+                <option value="Cái">Cái</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+            <div style="flex:1; min-width:180px;">
+              <label class="field-label" for="itemNote">Ghi chú chi tiết</label>
+              <input type="text" id="itemNote" placeholder="VD: Kệ A2, giao công trình Q7" />
+            </div>
+            <button type="submit" class="primary" style="height:42px;">➕ Thêm vào phiếu</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 2. Lưu mặt hàng sẵn (Kho mẫu) -->
+      <div class="glass-panel section-card">
+        <div class="section-title">
+          <span>💾 Lưu mặt hàng (Kho mẫu sẵn)</span>
+          <span style="font-size:0.78rem; color:var(--text-muted); font-weight:400;">Chỉnh - / + rồi bấm Lấy nhanh</span>
+        </div>
+        <form id="saveTemplateForm">
+          <div class="form-grid-save">
+            <div>
+              <label class="field-label" for="tplName">Tên mặt hàng cần lưu *</label>
+              <input type="text" id="tplName" placeholder="VD: Keo Apolo A500 Trong" required />
+            </div>
+            <div>
+              <label class="field-label" for="tplCategory">Phân loại</label>
+              <select id="tplCategory">
+                <option value="Keo Apolo">Keo Apolo</option>
+                <option value="Que hàn">Que hàn</option>
+                <option value="Vật tư khác">Vật tư khác</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="tplUnit">Đơn vị *</label>
+              <select id="tplUnit">
+                <option value="Chai">Chai</option>
+                <option value="Bó">Bó</option>
+                <option value="Hộp">Hộp</option>
+                <option value="Thùng">Thùng</option>
+                <option value="Bao">Bao</option>
+                <option value="Bịch">Bịch</option>
+                <option value="Cái">Cái</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+            <div style="flex:1; min-width:180px;">
+              <label class="field-label" for="tplNote">Mô tả / Vị trí kệ</label>
+              <input type="text" id="tplNote" placeholder="VD: Thùng 25 chai - Kệ A1" />
+            </div>
+            <button type="submit" class="secondary-accent" style="height:42px;">💾 Lưu mặt hàng</button>
+          </div>
+        </form>
+
+        <div class="saved-catalog-box">
+          <div class="saved-catalog-header">
+            <span class="saved-catalog-title">📦 Kho mẫu đã lưu (<span id="tplCount">0</span>)</span>
+            <input type="text" id="tplSearchInput" class="saved-search-input" placeholder="🔍 Tìm hàng đã lưu..." />
+          </div>
+          <div class="saved-templates-list" id="savedTemplatesList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Camera AI Scanner -->
+    <section class="glass-panel section-card">
+      <div class="section-title">📷 Chụp ảnh / Quét nhận diện hàng</div>
+      <div class="scanner-box" id="scannerBox">
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:10px;">
+          Chụp ảnh hoặc tải ảnh thùng/chai keo Apolo, bó que hàn để gợi ý nhanh mặt hàng chưa đủ
+        </p>
+        <input type="file" id="imageInput" accept="image/*" capture="environment" style="display:none;" />
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" class="primary" onclick="document.getElementById('imageInput').click()">📸 Chụp / Chọn ảnh</button>
+          <button type="button" id="simulateScanBtn">⚡ Quét lại</button>
+        </div>
+        <div class="preview-wrap" id="previewWrap">
+          <img id="previewImg" alt="Ảnh quét hàng" />
+          <div class="laser-line"></div>
+        </div>
+        <div class="scan-result" id="scanResult"></div>
+      </div>
+    </section>
+
+    <!-- Inventory List -->
+    <section class="glass-panel section-card">
+      <div class="filter-bar">
+        <div class="tabs">
+          <button class="tab-btn active" data-filter="all">Tất cả</button>
+          <button class="tab-btn" data-filter="Keo Apolo">Keo Apolo</button>
+          <button class="tab-btn" data-filter="Que hàn">Que hàn</button>
+          <button class="tab-btn" data-filter="Vật tư khác">Vật tư khác</button>
+        </div>
+        <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm tên hàng, màu, mã..." />
+      </div>
+
+      <div class="items-list" id="itemsList"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'apolo_quehan_inventory_v4';
+    const TEMPLATE_KEY = 'apolo_quehan_templates_v2';
+
+    const DEFAULT_ITEMS = [
+      { id: 1, name: 'Keo Silicone Apolo A500 - Trong suốt', category: 'Keo Apolo', need: 25, picked: 20, unit: 'Chai', note: 'Thùng 25 chai - Kệ A1', updatedAt: '' },
+      { id: 2, name: 'Keo Silicone Apolo A500 - Đen', category: 'Keo Apolo', need: 15, picked: 15, unit: 'Chai', note: 'Kệ A1 - Hàng mới về', updatedAt: '' },
+      { id: 3, name: 'Keo Silicone Apolo A300 - Trắng sữa', category: 'Keo Apolo', need: 20, picked: 22, unit: 'Chai', note: 'Ưu tiên giao công trình Q7', updatedAt: '' },
+      { id: 4, name: 'Keo Silicone Apolo A600 - Xám', category: 'Keo Apolo', need: 10, picked: 0, unit: 'Chai', note: 'Kệ A2', updatedAt: '' },
+      { id: 5, name: 'Que hàn Kim Tín 2.6mm (Kỹ thuật)', category: 'Que hàn', need: 12, picked: 12, unit: 'Bó', note: 'Hộp 5kg/bó - Kệ B1', updatedAt: '' },
+      { id: 6, name: 'Que hàn Kim Tín 3.2mm', category: 'Que hàn', need: 10, picked: 4, unit: 'Bó', note: 'Cần lấy thêm 6 bó', updatedAt: '' },
+      { id: 7, name: 'Que hàn Inox 308 - 2.6mm', category: 'Que hàn', need: 6, picked: 2, unit: 'Hộp', note: 'Kệ B2 - Để nơi khô ráo', updatedAt: '' },
+      { id: 8, name: 'Que hàn chịu lực 4.0mm', category: 'Que hàn', need: 5, picked: 0, unit: 'Bó', note: 'Khách đặt sáng mai', updatedAt: '' }
+    ];
+
+    const DEFAULT_TEMPLATES = [
+      {
+            "id": 101,
+            "name": "Việt tiệp 5 phân",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 102,
+            "name": "Việt tiếp 6 phân",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 103,
+            "name": "Việt tiệp 4 phân",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 104,
+            "name": "Việt tiệp 5 phân bấm",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 105,
+            "name": "Việt tiệp 5 phân chống cắt",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 106,
+            "name": "Việt tiệp 6 phân bấm",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 107,
+            "name": "Việt tiệp 6 phân chống cắt",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 108,
+            "name": "Vợt tiệp 6 phân đen",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 109,
+            "name": "Chìa muỗng",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 110,
+            "name": "Gh bọc 5m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 111,
+            "name": "Gh bọc 7m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 112,
+            "name": "Gh bọc 10m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 113,
+            "name": "Gh trong 5m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 114,
+            "name": "Gh trong 7m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 115,
+            "name": "Gh trong 10m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 116,
+            "name": "St trong 5m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 117,
+            "name": "St trong 7m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 118,
+            "name": "St trong 10",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 119,
+            "name": "St bọc 5m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 120,
+            "name": "St bọc 7m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 121,
+            "name": "St bọc 10m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 122,
+            "name": "St 5m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 123,
+            "name": "St 7m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 124,
+            "name": "St 10m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 125,
+            "name": "Tq 5m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 126,
+            "name": "Tq 7m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 127,
+            "name": "Tq 10m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 128,
+            "name": "Vm 30",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 129,
+            "name": "Vm 22",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 130,
+            "name": "Vm 8-24",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 131,
+            "name": "Vm 8-32",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 132,
+            "name": "Khóa wuynshine 6 phân",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 133,
+            "name": "Khóa wuynshine 6 phân chống cắt",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 134,
+            "name": "Đá mài xanh 1T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 135,
+            "name": "Đá mài xanh 1T2",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 136,
+            "name": "Đá mài đỏ 1T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 137,
+            "name": "Đá mài đỏ 1T2",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 138,
+            "name": "Rv lớn",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 139,
+            "name": "Rv nhỏ",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 140,
+            "name": "P66 lớn",
+            "category": "Vật tư khác",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 141,
+            "name": "P66 trung",
+            "category": "Vật tư khác",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 142,
+            "name": "P66 nhỏ",
+            "category": "Vật tư khác",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 143,
+            "name": "P66 tuýp",
+            "category": "Vật tư khác",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 144,
+            "name": "Hd 1T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 145,
+            "name": "Hd 1t2",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 146,
+            "name": "M 1T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 147,
+            "name": "Cá 1T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 148,
+            "name": "Cá 1T2",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 149,
+            "name": "Cá 3T5",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 150,
+            "name": "Tiger 1T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 151,
+            "name": "Tiger 1T2",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 152,
+            "name": "Tiger 3T5",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 153,
+            "name": "Cắt 1T mỏng HD",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 154,
+            "name": "Dù 1f3",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 155,
+            "name": "Dù 1f6",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 156,
+            "name": "Dù 1f9",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 157,
+            "name": "Dù 2f5",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 158,
+            "name": "Titi bond",
+            "category": "Vật tư khác",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 159,
+            "name": "Đá cắt TL 1T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 160,
+            "name": "VM 13",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 161,
+            "name": "Vm 12",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 162,
+            "name": "Dán đá vàng",
+            "category": "Vật tư khác",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 163,
+            "name": "Dán đá trắng",
+            "category": "Vật tư khác",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 164,
+            "name": "Dán đá đen",
+            "category": "Vật tư khác",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 165,
+            "name": "A300 trong",
+            "category": "Keo Apolo",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 166,
+            "name": "A300 sữa",
+            "category": "Keo Apolo",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 167,
+            "name": "A300 xám",
+            "category": "Keo Apolo",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 168,
+            "name": "A300 đen",
+            "category": "Keo Apolo",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 169,
+            "name": "A500 trong",
+            "category": "Keo Apolo",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 170,
+            "name": "A500 xám",
+            "category": "Keo Apolo",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 171,
+            "name": "A500 xám đậm.",
+            "category": "Keo Apolo",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 172,
+            "name": "A500 sữa",
+            "category": "Keo Apolo",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 173,
+            "name": "A500 đen",
+            "category": "Keo Apolo",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 174,
+            "name": "A100 sữa",
+            "category": "Keo Apolo",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 175,
+            "name": "Ke tái sử dụng",
+            "category": "Vật tư khác",
+            "unit": "Bịch",
+            "note": ""
+      },
+      {
+            "id": 176,
+            "name": "Đai 1L",
+            "category": "Vật tư khác",
+            "unit": "Bịch",
+            "note": ""
+      },
+      {
+            "id": 177,
+            "name": "Đai 2L",
+            "category": "Vật tư khác",
+            "unit": "Bịch",
+            "note": ""
+      },
+      {
+            "id": 178,
+            "name": "Đai 1L5",
+            "category": "Vật tư khác",
+            "unit": "Bịch",
+            "note": ""
+      },
+      {
+            "id": 179,
+            "name": "Ke 1L",
+            "category": "Vật tư khác",
+            "unit": "Bịch",
+            "note": ""
+      },
+      {
+            "id": 180,
+            "name": "Ke 1L5",
+            "category": "Vật tư khác",
+            "unit": "Bịch",
+            "note": ""
+      },
+      {
+            "id": 181,
+            "name": "Ke 2L",
+            "category": "Vật tư khác",
+            "unit": "Bịch",
+            "note": ""
+      },
+      {
+            "id": 182,
+            "name": "Tua vít trong 6x100 (1T)",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 183,
+            "name": "Tua vít trong 6x150(1T5)",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 184,
+            "name": "Tua vít trong 6g200(2T)",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 185,
+            "name": "Đá cắt 1T xanh",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 186,
+            "name": "Đá cắt 1T2 xanh",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 187,
+            "name": "Đá mài 1T đỏ",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 188,
+            "name": "Lục giác 2L",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 189,
+            "name": "Lục giác 2L5",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 190,
+            "name": "Lục giác 3L",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 191,
+            "name": "Lục giác 4L",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 192,
+            "name": "Lục giác 5L",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 193,
+            "name": "Lục giác 6L",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 194,
+            "name": "Lục giác 7L",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 195,
+            "name": "Lực giác 8L",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 196,
+            "name": "Lục giác 9L",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 197,
+            "name": "Lục giác 10L",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 198,
+            "name": "Kéo 3m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 199,
+            "name": "Vm 17",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 200,
+            "name": "Thủy 3T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 201,
+            "name": "Thùy 4T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 202,
+            "name": "Thủy 5T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 203,
+            "name": "Thủy 6T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 204,
+            "name": "Thủy 7T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 205,
+            "name": "Thủy 8T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 206,
+            "name": "Thủy 9T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 207,
+            "name": "Thuỳ 1M",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 208,
+            "name": "Súng điện lớn",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 209,
+            "name": "Súng điện nhỏ",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 210,
+            "name": "Sumo lớn",
+            "category": "Vật tư khác",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 211,
+            "name": "Sumo nhỏ",
+            "category": "Vật tư khác",
+            "unit": "Chai",
+            "note": ""
+      },
+      {
+            "id": 212,
+            "name": "Lưỡi dao st mới",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 213,
+            "name": "Lưỡi dao st cũ",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 214,
+            "name": "Thái Sơn 5F",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 215,
+            "name": "Thái Sơn 6F",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 216,
+            "name": "River rẻ",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 217,
+            "name": "River tốt ( đắt )",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 218,
+            "name": "Kìm Hàn st",
+            "category": "Que hàn",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 219,
+            "name": "Hàn nhiệt nhỏ",
+            "category": "Que hàn",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 220,
+            "name": "Hàn nhiệt lớn",
+            "category": "Que hàn",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 221,
+            "name": "Cọ thanh bình nâu 1\"",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 222,
+            "name": "Cọ Tb nâu 2\"",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 223,
+            "name": "Cọ Tb nâu 1\"5",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 224,
+            "name": "Cọ Tb nâu 2\"5",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 225,
+            "name": "Cọ Tb nâu 3\"",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 226,
+            "name": "Cọ Tb nâu 4\"",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 227,
+            "name": "Cọ gỗ Tb 1\"",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 228,
+            "name": "Cọ gỗ Tb 1\"5",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 229,
+            "name": "Cọ gỗ Tb 2\"",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 230,
+            "name": "Cọ gỗ Tb 2\"5",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 231,
+            "name": "Cọ gỗ Tb 3\"",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 232,
+            "name": "Cọ gỗ Tb 4\"",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 233,
+            "name": "GH 1T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 234,
+            "name": "GH 1T2",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 235,
+            "name": "P66 15kg",
+            "category": "Vật tư khác",
+            "unit": "Hộp",
+            "note": ""
+      },
+      {
+            "id": 236,
+            "name": "CD x2000 1T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 237,
+            "name": "CDx2000 1T5",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 238,
+            "name": "CDx2000 2T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 239,
+            "name": "CDx2000 5 phân",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 240,
+            "name": "CD ĐỎ 5 phân",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 241,
+            "name": "CD Đỏ 1T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 242,
+            "name": "TL 5m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 243,
+            "name": "TL 7m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 244,
+            "name": "TL 10m",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 245,
+            "name": "Corola 1T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 246,
+            "name": "Corola 3T5",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 247,
+            "name": "Đá cắt ST 1T",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 248,
+            "name": "Đá cát sT 1T2",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 249,
+            "name": "Kìm đai",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 250,
+            "name": "NX Gh 40",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 251,
+            "name": "Nx Gh 60",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 252,
+            "name": "Nx Gh 80",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 253,
+            "name": "Nx Gh 100",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 254,
+            "name": "Nx Gh 120",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 255,
+            "name": "Nx St 40",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 256,
+            "name": "Nx St 60",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 257,
+            "name": "Nx st 80",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 258,
+            "name": "Nx st 100",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 259,
+            "name": "Kéo cắt tôn thẳng",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 260,
+            "name": "Tẩy sơn",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 261,
+            "name": "Cắt ống Gh",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 262,
+            "name": "Bút lông xanh lớn",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 263,
+            "name": "Bút lông xanh kim",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 264,
+            "name": "Bút xóa",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 265,
+            "name": "Đục dẹp 14",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 266,
+            "name": "Đục nhọn 14",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 267,
+            "name": "Đục dẹp 17",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      },
+      {
+            "id": 268,
+            "name": "Đục nhọn 17",
+            "category": "Vật tư khác",
+            "unit": "Cái",
+            "note": ""
+      }
+];
+
+    let items = loadJson(STORAGE_KEY, DEFAULT_ITEMS);
+    let templates = loadJson(TEMPLATE_KEY, DEFAULT_TEMPLATES);
+    let tplQtyMap = {}; // Temporary selected qty per template row
+    let currentFilter = 'all';
+    let lastImageName = '';
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return structuredClone(fallback);
+    }
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function saveTemplates() {
+      localStorage.setItem(TEMPLATE_KEY, JSON.stringify(templates));
+    }
+
+    function nowFormatted() {
+      return new Date().toLocaleString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+    }
+
+    function updateLiveClock() {
+      const d = new Date();
+      const weekday = d.toLocaleDateString('vi-VN', { weekday: 'long' });
+      const dateStr = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const timeStr = d.toLocaleTimeString('vi-VN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('liveClock').textContent = `${weekday}, ${dateStr} • ${timeStr}`;
+    }
+
+    setInterval(updateLiveClock, 1000);
+    updateLiveClock();
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function getStatus(item) {
+      if (item.picked > item.need) {
+        return { type: 'surplus', label: `Còn dư ${item.picked - item.need} ${item.unit}`, cls: 'badge-surplus' };
+      }
+      if (item.picked === item.need) {
+        return { type: 'done', label: 'Đủ hàng', cls: 'badge-ok' };
+      }
+      const missing = item.need - item.picked;
+      if (item.picked === 0) {
+        return { type: 'missing', label: `Chưa đủ (thiếu ${missing})`, cls: 'badge-miss' };
+      }
+      return { type: 'missing', label: `Chưa đủ (thiếu ${missing})`, cls: 'badge-warn' };
+    }
+
+    function getTplQty(id) {
+      if (!tplQtyMap[id] || tplQtyMap[id] < 1) tplQtyMap[id] = 1;
+      return tplQtyMap[id];
+    }
+
+    window.changeTplQty = function(id, delta) {
+      const next = Math.max(1, getTplQty(id) + delta);
+      tplQtyMap[id] = next;
+      const el = document.getElementById(`tpl-qty-${id}`);
+      if (el) el.textContent = next;
+    };
+
+    function renderTemplates() {
+      const container = document.getElementById('savedTemplatesList');
+      const countEl = document.getElementById('tplCount');
+      const searchEl = document.getElementById('tplSearchInput');
+      const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+
+      const filteredTpls = templates.filter(tpl => {
+        if (!q) return true;
+        return `${tpl.name} ${tpl.category} ${tpl.unit} ${tpl.note || ''}`.toLowerCase().includes(q);
+      });
+
+      if (countEl) {
+        countEl.textContent = q ? `${filteredTpls.length}/${templates.length}` : templates.length;
+      }
+
+      if (templates.length === 0) {
+        container.innerHTML = `<div style="font-size:0.86rem; color:var(--text-muted); text-align:center; padding:16px;">Chưa có mặt hàng nào được lưu sẵn.</div>`;
+        return;
+      }
+      if (filteredTpls.length === 0) {
+        container.innerHTML = `<div style="font-size:0.86rem; color:var(--text-muted); text-align:center; padding:16px;">Không tìm thấy mặt hàng mẫu nào khớp với "${q}".</div>`;
+        return;
+      }
+      container.innerHTML = filteredTpls.map(tpl => `
+        <div class="template-row">
+          <div class="template-info">
+            <div class="template-name">${tpl.name}</div>
+            <div class="template-meta">${tpl.category} • ${tpl.unit}${tpl.note ? ' • ' + tpl.note : ''}</div>
+          </div>
+          <div class="template-actions">
+            <div class="tpl-stepper">
+              <button type="button" class="tpl-step-btn" onclick="changeTplQty(${tpl.id}, -1)" title="Giảm">−</button>
+              <span class="tpl-qty-val" id="tpl-qty-${tpl.id}">${getTplQty(tpl.id)}</span>
+              <button type="button" class="tpl-step-btn" onclick="changeTplQty(${tpl.id}, 1)" title="Tăng">+</button>
+            </div>
+            <button type="button" class="tpl-add-btn" onclick="addFromTemplate(${tpl.id})" title="Đưa vào phiếu lấy hàng">➕ Lấy</button>
+            <button type="button" class="tpl-del-btn danger" onclick="deleteTemplate(${tpl.id})" title="Xóa mẫu">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.addFromTemplate = function(id) {
+      const tpl = templates.find(t => t.id === id);
+      if (!tpl) return;
+      const need = getTplQty(id);
+      items.unshift({
+        id: Date.now(),
+        name: tpl.name,
+        category: tpl.category,
+        need,
+        picked: 0,
+        unit: tpl.unit,
+        note: tpl.note || '',
+        updatedAt: nowFormatted()
+      });
+      tplQtyMap[id] = 1;
+      const el = document.getElementById(`tpl-qty-${id}`);
+      if (el) el.textContent = 1;
+      saveItems();
+      render();
+      showToast(`Đã thêm ${need} ${tpl.unit} "${tpl.name}" vào phiếu lấy`);
+    };
+
+    window.deleteTemplate = function(id) {
+      templates = templates.filter(t => t.id !== id);
+      saveTemplates();
+      renderTemplates();
+      showToast('Đã xóa mặt hàng khỏi kho lưu sẵn');
+    };
+
+    function render() {
+      const list = document.getElementById('itemsList');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      const totalItems = items.length;
+      const doneItems = items.filter(i => i.picked === i.need).length;
+      const missingItems = items.filter(i => i.picked < i.need).length;
+      const surplusItems = items.filter(i => i.picked > i.need).length;
+      const totalNeed = items.reduce((s, i) => s + i.need, 0);
+      const totalPicked = items.reduce((s, i) => s + Math.min(i.picked, i.need), 0);
+      const percent = totalNeed > 0 ? Math.round((totalPicked / totalNeed) * 100) : 0;
+
+      document.getElementById('statTotalItems').textContent = totalItems;
+      document.getElementById('statDone').textContent = doneItems;
+      document.getElementById('statMissing').textContent = missingItems;
+      document.getElementById('statSurplus').textContent = surplusItems;
+      document.getElementById('statPercent').textContent = percent + '%';
+      document.getElementById('overallProgress').style.width = percent + '%';
+
+      const filtered = items.filter(item => {
+        const st = getStatus(item);
+        if (currentFilter === 'missing' && st.type !== 'missing') return false;
+        if (currentFilter === 'done' && st.type !== 'done') return false;
+        if (currentFilter === 'surplus' && st.type !== 'surplus') return false;
+        if (['Keo Apolo', 'Que hàn', 'Vật tư khác'].includes(currentFilter) && item.category !== currentFilter) return false;
+        if (query && !(`${item.name} ${item.note} ${item.category}`.toLowerCase().includes(query))) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div style="text-align:center; padding:32px; color:var(--text-muted);">Không có mặt hàng nào phù hợp bộ lọc hiện tại.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(item => {
+        const st = getStatus(item);
+        const pct = item.need > 0 ? Math.min(100, Math.round((item.picked / item.need) * 100)) : 100;
+        const barClass = item.picked > item.need ? 'progress-fill surplus' : 'progress-fill';
+        return `
+          <div class="item-row">
+            <div>
+              <div class="item-name">${item.name}</div>
+              <div class="item-meta">${item.note || 'Không có ghi chú'} • Cần lấy: <strong style="color:#f8fafc">${item.need} ${item.unit}</strong></div>
+              <div class="progress-bar"><div class="${barClass}" style="width:${pct}%"></div></div>
+              ${item.updatedAt ? `<div class="updated-time">Cập nhật lúc: ${item.updatedAt}</div>` : ''}
+            </div>
+            <div>
+              <span class="badge badge-cat">${item.category}</span>
+            </div>
+            <div class="qty-control">
+              <button class="qty-btn" onclick="changeQty(${item.id}, -1)" title="Bớt 1">−</button>
+              <span class="qty-val">${item.picked}/${item.need}</span>
+              <button class="qty-btn" onclick="changeQty(${item.id}, 1)" title="Thêm 1">+</button>
+              <button class="quick-btn" onclick="fillFull(${item.id})" title="Đặt vừa đủ">Đủ</button>
+              <button class="quick-btn" onclick="changeQty(${item.id}, 5)" title="Thêm 5">+5</button>
+            </div>
+            <div>
+              <span class="badge ${st.cls}">${st.label}</span>
+            </div>
+            <div>
+              <button class="danger" style="padding:9px 12px;" onclick="deleteItem(${item.id})" title="Xóa">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.changeQty = function(id, delta) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      item.picked = Math.max(0, item.picked + delta);
+      item.updatedAt = nowFormatted();
+      saveItems();
+      render();
+    };
+
+    window.fillFull = function(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      item.picked = item.need;
+      item.updatedAt = nowFormatted();
+      saveItems();
+      render();
+      showToast(`Đã đặt vừa đủ: ${item.name}`);
+    };
+
+    window.deleteItem = function(id) {
+      items = items.filter(i => i.id !== id);
+      saveItems();
+      render();
+      showToast('Đã xóa mặt hàng khỏi danh sách');
+    };
+
+    document.getElementById('manualAddForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('itemName').value.trim();
+      const category = document.getElementById('itemCategory').value;
+      const need = Math.max(1, parseInt(document.getElementById('itemNeed').value, 10) || 1);
+      const picked = Math.max(0, parseInt(document.getElementById('itemPicked').value, 10) || 0);
+      const unit = document.getElementById('itemUnit').value.trim() || 'Cái';
+      const note = document.getElementById('itemNote').value.trim();
+      items.unshift({ id: Date.now(), name, category, need, picked, unit, note, updatedAt: nowFormatted() });
+      saveItems();
+      render();
+      e.target.reset();
+      document.getElementById('itemNeed').value = 10;
+      document.getElementById('itemPicked').value = 0;
+      document.getElementById('itemUnit').value = category === 'Que hàn' ? 'Bó' : (category === 'Vật tư khác' ? 'Cái' : 'Chai');
+      showToast(`Đã thêm thủ công vào phiếu: ${name}`);
+    });
+
+    document.getElementById('saveTemplateForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('tplName').value.trim();
+      const category = document.getElementById('tplCategory').value;
+      const unit = document.getElementById('tplUnit').value.trim() || 'Cái';
+      const note = document.getElementById('tplNote').value.trim();
+      templates.unshift({ id: Date.now(), name, category, unit, note });
+      saveTemplates();
+      renderTemplates();
+      e.target.reset();
+      document.getElementById('tplUnit').value = category === 'Que hàn' ? 'Bó' : (category === 'Vật tư khác' ? 'Cái' : 'Chai');
+      showToast(`Đã lưu mặt hàng mẫu: ${name}`);
+    });
+
+    document.getElementById('itemCategory').addEventListener('change', e => {
+      const val = e.target.value;
+      document.getElementById('itemUnit').value = val === 'Que hàn' ? 'Bó' : (val === 'Vật tư khác' ? 'Cái' : 'Chai');
+    });
+
+    document.getElementById('tplCategory').addEventListener('change', e => {
+      const val = e.target.value;
+      document.getElementById('tplUnit').value = val === 'Que hàn' ? 'Bó' : (val === 'Vật tư khác' ? 'Cái' : 'Chai');
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', render);
+    document.getElementById('tplSearchInput').addEventListener('input', renderTemplates);
+
+    document.getElementById('resetPickedBtn').addEventListener('click', () => {
+      const ts = nowFormatted();
+      items.forEach(i => { i.picked = 0; i.updatedAt = ts; });
+      saveItems();
+      render();
+      showToast('Đã đặt lại tất cả số lượng đã lấy về 0');
+    });
+
+    document.getElementById('restoreDefaultBtn').addEventListener('click', () => {
+      items = structuredClone(DEFAULT_ITEMS);
+      templates = structuredClone(DEFAULT_TEMPLATES);
+      saveItems();
+      saveTemplates();
+      render();
+      renderTemplates();
+      showToast('Đã khôi phục danh sách mẫu Apolo & Que hàn');
+    });
+
+    document.getElementById('copyReportBtn').addEventListener('click', async () => {
+      const missing = items.filter(i => i.picked < i.need);
+      const done = items.filter(i => i.picked === i.need);
+      const surplus = items.filter(i => i.picked > i.need);
+      let text = `📦 BÁO CÁO LẤY HÀNG (${nowFormatted()})\n`;
+      text += `✅ Đủ hàng: ${done.length} | ⚠️ Chưa đủ: ${missing.length} | ➕ Còn dư: ${surplus.length}\n`;
+      if (missing.length > 0) {
+        text += `\n⚠️ DANH SÁCH CHƯA ĐỦ:\n`;
+        missing.forEach(i => {
+          text += `- ${i.name}: đã lấy ${i.picked}/${i.need} ${i.unit} (thiếu ${i.need - i.picked})\n`;
+        });
+      }
+      if (surplus.length > 0) {
+        text += `\n➕ DANH SÁCH CÒN DƯ:\n`;
+        surplus.forEach(i => {
+          text += `- ${i.name}: đã lấy ${i.picked}/${i.need} ${i.unit} (dư ${i.picked - i.need})\n`;
+        });
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Đã copy báo cáo để dán gửi Zalo!');
+      } catch {
+        prompt('Copy báo cáo bên dưới:', text);
+      }
+    });
+
+    function runScanSimulation(fileName = '') {
+      const box = document.getElementById('scannerBox');
+      const res = document.getElementById('scanResult');
+      box.classList.add('scanning');
+      res.style.display = 'block';
+      res.innerHTML = 'Đang quét hình ảnh...';
+
+      setTimeout(() => {
+        box.classList.remove('scanning');
+        const lower = fileName.toLowerCase();
+        let matched = [];
+        if (lower.includes('apolo') || lower.includes('keo') || lower.includes('a500') || lower.includes('a300')) {
+          matched = items.filter(i => i.category === 'Keo Apolo' && i.picked < i.need);
+        } else if (lower.includes('han') || lower.includes('que')) {
+          matched = items.filter(i => i.category === 'Que hàn' && i.picked < i.need);
+        } else {
+          matched = items.filter(i => i.picked < i.need).slice(0, 3);
+        }
+
+        if (matched.length === 0) {
+          res.innerHTML = '✅ <strong>Hoàn tất quét:</strong> Tất cả mặt hàng gợi ý đều đã đủ!';
+        } else {
+          res.innerHTML = `<strong>Gợi ý hàng chưa đủ từ ảnh:</strong><br>` +
+            matched.map(m => `• ${m.name} (cần thêm <strong>${m.need - m.picked} ${m.unit}</strong>)`).join('<br>');
+        }
+        showToast('Đã quét xong hình ảnh!');
+      }, 1500);
+    }
+
+    document.getElementById('imageInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      lastImageName = file.name;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById('previewImg').src = ev.target.result;
+        document.getElementById('previewWrap').style.display = 'block';
+        runScanSimulation(lastImageName);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('simulateScanBtn').addEventListener('click', () => {
+      runScanSimulation(lastImageName);
+    });
+
+    render();
+    renderTemplates();
+  </script>
+</body>
+</html>
